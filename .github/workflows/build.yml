@@ -1,0 +1,26 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q PahriCloner.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Build tunnel
+        working-directory: PahriCloner
+        run: |
+          git init -q hev && cd hev
+          git fetch -q --depth 1 https://github.com/heiher/hev-socks5-tunnel 7e0a318bb157b25f660fdf5477b8e89a13097065
+          git checkout -q FETCH_HEAD
+          git submodule update -q --init --recursive --depth 1
+          "$ANDROID_NDK_LATEST_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk NDK_LIBS_OUT=../app/src/main/jniLibs
+      - working-directory: PahriCloner
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PahriCloner-apk
+          path: PahriCloner/app/build/outputs/apk/debug/app-debug.apk
